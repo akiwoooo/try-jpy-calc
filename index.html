@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRY/JPY ロスカット計算機</title>
+    <style>
+        :root {
+            --ios-bg: #f2f2f7;
+            --ios-card: #ffffff;
+            --ios-text: #000000;
+            --ios-secondary-text: #8e8e93;
+            --ios-blue: #007aff;
+            --ios-red: #ff3b30;
+            --ios-green: #34c759;
+            --ios-orange: #ff9500;
+            --ios-purple: #af52de;
+            --ios-gray-border: #e5e5ea;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* iOS風ナビゲーションバー */
+        .header {
+            position: sticky;
+            top: 0;
+            background-color: rgba(242, 242, 247, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 16px;
+            text-align: center;
+            border-bottom: 0.5px solid var(--ios-gray-border);
+            z-index: 100;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* iOSグループタイトル */
+        .section-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--ios-secondary-text);
+            margin: 0 0 7px 16px;
+            font-weight: 400;
+        }
+
+        /* iOS風設定リスト（カード） */
+        .ios-list {
+            background-color: var(--ios-card);
+            border-radius: 10px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            padding: 0;
+            list-style: none;
+        }
+
+        .ios-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 16px;
+            border-bottom: 0.5px solid var(--ios-gray-border);
+            min-height: 44px;
+            box-sizing: border-box;
+        }
+
+        .ios-item:last-child {
+            border-bottom: none;
+        }
+
+        .ios-item label, .result-label {
+            font-size: 17px;
+            font-weight: 400;
+        }
+
+        /* 入力エリアのiOSスタイル最適化 */
+        .ios-input-wrapper {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            justify-content: flex-end;
+        }
+
+        .ios-input {
+            border: none;
+            outline: none;
+            font-size: 17px;
+            text-align: right;
+            width: 60%;
+            color: var(--ios-text);
+            background: transparent;
+            font-family: inherit;
+        }
+
+        .ios-input:focus {
+            color: var(--ios-blue);
+        }
+
+        .unit {
+            font-size: 17px;
+            color: var(--ios-secondary-text);
+            margin-left: 5px;
+            min-width: 55px;
+            text-align: left;
+        }
+
+        /* API取得ステータス */
+        .api-status {
+            font-size: 11px;
+            color: var(--ios-green);
+            margin-left: 8px;
+            font-weight: normal;
+        }
+
+        /* 結果表示用スタイル */
+        .result-value {
+            font-size: 17px;
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .highlight-red {
+            color: var(--ios-red) !important;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .highlight-blue {
+            color: var(--ios-blue) !important;
+        }
+
+        .highlight-green {
+            color: var(--ios-green) !important;
+        }
+
+        .highlight-orange {
+            color: var(--ios-orange) !important;
+        }
+
+        .highlight-purple {
+            color: var(--ios-purple) !important;
+        }
+
+        .footer-note {
+            font-size: 12px;
+            color: var(--ios-secondary-text);
+            text-align: center;
+            margin-top: 12px;
+            padding: 0 16px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>リラ円 ロスカット計算機</h1>
+    </div>
+
+    <div class="container">
+        
+        <div class="section-title">
+            計算条件 <span id="statusLabel" class="api-status">価格取得中...</span>
+        </div>
+        <ul class="ios-list">
+            <li class="ios-item">
+                <label for="currentPrice">現在価格</label>
+                <div class="ios-input-wrapper">
+                    <input type="number" id="currentPrice" class="ios-input" step="0.001" value="4.500" oninput="calculate()">
+                    <span class="unit">円</span>
+                </div>
+            </li>
+            <li class="ios-item">
+                <label for="quantity">保有数量</label>
+                <div class="ios-input-wrapper">
+                    <input type="number" id="quantity" class="ios-input" step="1" value="10" oninput="calculate()">
+                    <span class="unit">万通貨</span>
+                </div>
+            </li>
+            <li class="ios-item">
+                <label for="marginInput">証拠金</label>
+                <div class="ios-input-wrapper">
+                    <input type="text" id="marginInput" class="ios-input" value="300,000" oninput="formatMargin(this); calculate();" inputmode="numeric">
+                    <span class="unit">円</span>
+                </div>
+            </li>
+            <li class="ios-item">
+                <label for="swap">1日スワップ（1万通貨あたり）</label>
+                <div class="ios-input-wrapper">
+                    <input type="number" id="swap" class="ios-input" step="1" value="25" oninput="calculate()">
+                    <span class="unit">円</span>
+                </div>
+            </li>
+            <li class="ios-item" style="background-color: #fafdff; border-top: 1px dashed var(--ios-gray-border);">
+                <label for="targetRatio" style="color: var(--ios-purple); font-weight: 500;">目標維持率</label>
+                <div class="ios-input-wrapper">
+                    <input type="number" id="targetRatio" class="ios-input" style="color: var(--ios-purple); font-weight: 600;" step="50" value="600" oninput="calculate()">
+                    <span class="unit" style="color: var(--ios-purple);">%</span>
+                </div>
+            </li>
+        </ul>
+
+        <div class="section-title">計算結果</div>
+        <ul class="ios-list">
+            <li class="ios-item">
+                <span class="result-label">ロスカット価格</span>
+                <span class="result-value highlight-red" id="resLosscut">- 円</span>
+            </li>
+            <li class="ios-item">
+                <span class="result-label">許容下落幅</span>
+                <span class="result-value" id="resDropMargin">- 円</span>
+            </li>
+            <li class="ios-item">
+                <span class="result-label">実質レバレッジ</span>
+                <span class="result-value highlight-orange" id="resActualLeverage">- 倍</span>
+            </li>
+            <li class="ios-item">
+                <span class="result-label">現在の証拠金維持率</span>
+                <span class="result-value highlight-blue" id="resRatio">- %</span>
+            </li>
+            <li class="ios-item">
+                <span class="result-label">1日の合計もらえるスワップ</span>
+                <span class="result-value highlight-green" id="resTotalSwap">- 円 / 日</span>
+            </li>
+        </ul>
+
+        <div class="section-title">目標維持率へのシミュレーション</div>
+        <ul class="ios-list">
+            <li class="ios-item">
+                <span class="result-label">目標達成までの必要日数</span>
+                <span class="result-value highlight-purple" id="resTargetDays">- 日</span>
+            </li>
+            <li class="ios-item">
+                <span class="result-label">あといくら追加購入できるか</span>
+                <span class="result-value highlight-purple" id="resAddQuantity">- 万通貨</span>
+            </li>
+        </ul>
+
+        <div class="footer-note">
+            ※価格は外部APIから本日時点のデータを自動取得しています（1日1回更新）。<br>
+            ※口座レバレッジは国内個人口座一律の「25倍」として内部計算しています。
+        </div>
+
+    </div>
+
+    <script>
+        function formatMargin(input) {
+            let value = input.value.replace(/,/g, '');
+            if (!isNaN(value) && value !== '') {
+                input.value = Number(value).toLocaleString();
+            }
+        }
+
+        async function fetchExchangeRate() {
+            const statusLabel = document.getElementById('statusLabel');
+            try {
+                const response = await fetch('https://open.er-api.com/v6/latest/TRY');
+                if (!response.ok) throw new Error('Network error');
+                
+                const data = await response.json();
+                const jpyRate = data.rates.JPY;
+                
+                if (jpyRate) {
+                    document.getElementById('currentPrice').value = jpyRate.toFixed(3);
+                    statusLabel.innerText = "● 最新価格自動取得済";
+                    statusLabel.style.color = "#34c759";
+                } else {
+                    throw new Error('Rate not found');
+                }
+            } catch (error) {
+                console.error('価格の自動取得に失敗しました:', error);
+                statusLabel.innerText = "● 価格自動取得失敗 (手入力してください)";
+                statusLabel.style.color = "#ff3b30";
+            }
+            calculate();
+        }
+
+        function calculate() {
+            const currentPrice = parseFloat(document.getElementById('currentPrice').value) || 0;
+            const quantityInput = parseFloat(document.getElementById('quantity').value) || 0;
+            const quantity = quantityInput * 10000;
+
+            const marginStr = document.getElementById('marginInput').value.replace(/,/g, '');
+            const margin = parseFloat(marginStr) || 0;
+
+            const leverage = 25;
+            const swap = parseFloat(document.getElementById('swap').value) || 0;
+            const targetRatio = parseFloat(document.getElementById('targetRatio').value) || 0;
+
+            if (currentPrice <= 0 || quantity <= 0 || margin <= 0) {
+                document.getElementById('resLosscut').innerText = "- 円";
+                document.getElementById('resDropMargin').innerText = "- 円";
+                document.getElementById('resActualLeverage').innerText = "- 倍";
+                document.getElementById('resRatio').innerText = "- %";
+                document.getElementById('resTotalSwap').innerText = "- 円 / 日";
+                document.getElementById('resTargetDays').innerText = "- 日";
+                document.getElementById('resAddQuantity').innerText = "- 万通貨";
+                return;
+            }
+
+            const totalPositionValue = quantity * currentPrice;
+            const requiredMargin = totalPositionValue / leverage;
+            const marginRatio = (margin / requiredMargin) * 100;
+            const actualLeverage = totalPositionValue / margin;
+            const losscutPrice = (currentPrice * quantity - margin) / (quantity * (1 - (1 / leverage)));
+            const dropMargin = currentPrice - losscutPrice;
+            
+            // 1日の合計スワップ計算
+            const dailyTotalSwap = (quantity * swap) / 10000;
+
+            // A. 目標達成までの必要日数
+            const targetRequiredFunds = (targetRatio * requiredMargin) / 100;
+            const shortFalls = targetRequiredFunds - margin;
+
+            if (shortFalls <= 0) {
+                document.getElementById('resTargetDays').innerText = "達成済み";
+            } else if (dailyTotalSwap <= 0) {
+                document.getElementById('resTargetDays').innerText = "スワップ設定なしで計算不可";
+            } else {
+                const daysNeeded = Math.ceil(shortFalls / dailyTotalSwap);
+                document.getElementById('resTargetDays').innerText = "あと " + daysNeeded.toLocaleString() + " 日";
+            }
+
+            // B. あと最大何万通貨追加購入できるか
+            if (targetRatio > 0) {
+                const maxAllowedRequiredMargin = (margin * 100) / targetRatio;
+                const maxAllowedQuantity = (maxAllowedRequiredMargin * leverage) / currentPrice;
+                const additionalQuantityAllowed = maxAllowedQuantity - quantity;
+
+                if (additionalQuantityAllowed <= 0) {
+                    document.getElementById('resAddQuantity').innerText = "追加不可（維持率が目標以下）";
+                } else {
+                    const additionalWanQuantity = additionalQuantityAllowed / 10000;
+                    document.getElementById('resAddQuantity').innerText = "あと " + additionalWanQuantity.toFixed(2) + " 万通貨";
+                }
+            } else {
+                document.getElementById('resAddQuantity').innerText = "- 万通貨";
+            }
+
+            // 画面反映
+            if (losscutPrice <= 0) {
+                document.getElementById('resLosscut').innerText = "安全 (0円以下)";
+                document.getElementById('resDropMargin').innerText = "制限なし";
+            } else {
+                document.getElementById('resLosscut').innerText = losscutPrice.toFixed(3) + " 円";
+                document.getElementById('resDropMargin').innerText = dropMargin.toFixed(3) + " 円";
+            }
+
+            document.getElementById('resActualLeverage').innerText = actualLeverage.toFixed(2) + " 倍";
+            document.getElementById('resRatio').innerText = marginRatio.toFixed(1) + " %";
+            document.getElementById('resTotalSwap').innerText = Math.floor(dailyTotalSwap).toLocaleString() + " 円 / 日";
+        }
+
+        window.onload = fetchExchangeRate;
+    </script>
+</body>
+</html>
