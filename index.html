@@ -195,7 +195,7 @@
                 </div>
             </li>
             <li class="ios-item">
-                <label for="marginInput">証拠金</label>
+                <label for="marginInput">口座清算価値</label>
                 <div class="ios-input-wrapper">
                     <input type="text" id="marginInput" class="ios-input" value="300,000" oninput="formatMargin(this); calculate();" inputmode="numeric">
                     <span class="unit">円</span>
@@ -244,7 +244,7 @@
         <div class="section-title">目標維持率へのシミュレーション</div>
         <ul class="ios-list">
             <li class="ios-item">
-                <span class="result-label">目標達成までの必要日数</span>
+                <span class="result-label">目標維持率までの必要日数</span>
                 <span class="result-value highlight-purple" id="resTargetDays">- 日</span>
             </li>
             <li class="ios-item">
@@ -325,7 +325,7 @@
             // 1日の合計スワップ計算
             const dailyTotalSwap = (quantity * swap) / 10000;
 
-            // A. 目標達成までの必要日数
+            // A. 目標維持率までの必要日数
             const targetRequiredFunds = (targetRatio * requiredMargin) / 100;
             const shortFalls = targetRequiredFunds - margin;
 
