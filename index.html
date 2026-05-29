@@ -239,14 +239,14 @@
                 <span class="result-label">1日の合計もらえるスワップ</span>
                 <span class="result-value highlight-green" id="resTotalSwap">- 円 / 日</span>
             </li>
+            <li class="ios-item">
+                <span class="result-label">1ヶ月の合計もらえるスワップ</span>
+                <span class="result-value highlight-green" id="resMonthlySwap">- 円 / 月</span>
+            </li>
         </ul>
 
         <div class="section-title">目標維持率へのシミュレーション</div>
         <ul class="ios-list">
-            <li class="ios-item">
-                <span class="result-label">1日で増える維持率</span>
-                <span class="result-value highlight-green" id="resDailyRatioIncrease">- % / 日</span>
-            </li>
             <li class="ios-item">
                 <span class="result-label">目標維持率までの必要日数</span>
                 <span class="result-value highlight-purple" id="resTargetDays">- 日</span>
@@ -314,7 +314,7 @@
                 document.getElementById('resActualLeverage').innerText = "- 倍";
                 document.getElementById('resRatio').innerText = "- %";
                 document.getElementById('resTotalSwap').innerText = "- 円 / 日";
-                document.getElementById('resDailyRatioIncrease').innerText = "- % / 日";
+                document.getElementById('resMonthlySwap').innerText = "- 円 / 月";
                 document.getElementById('resTargetDays').innerText = "- 日";
                 document.getElementById('resAddQuantity').innerText = "- 万通貨";
                 return;
@@ -327,13 +327,9 @@
             const losscutPrice = (currentPrice * quantity - margin) / (quantity * (1 - (1 / leverage)));
             const dropMargin = currentPrice - losscutPrice;
             
-            // 1日の合計スワップ計算
+            // スワップ計算（1日と1ヶ月）
             const dailyTotalSwap = (quantity * swap) / 10000;
-
-            // ★ 新機能：1日で増える維持率の計算
-            // (1日のスワップ額 ÷ 必要証拠金) × 100
-            const dailyRatioIncrease = (dailyTotalSwap / requiredMargin) * 100;
-            document.getElementById('resDailyRatioIncrease').innerText = "+" + dailyRatioIncrease.toFixed(2) + " % / 日";
+            const monthlyTotalSwap = dailyTotalSwap * 30;
 
             // A. 目標維持率までの必要日数
             const targetRequiredFunds = (targetRatio * requiredMargin) / 100;
@@ -376,6 +372,7 @@
             document.getElementById('resActualLeverage').innerText = actualLeverage.toFixed(2) + " 倍";
             document.getElementById('resRatio').innerText = marginRatio.toFixed(1) + " %";
             document.getElementById('resTotalSwap').innerText = Math.floor(dailyTotalSwap).toLocaleString() + " 円 / 日";
+            document.getElementById('resMonthlySwap').innerText = Math.floor(monthlyTotalSwap).toLocaleString() + " 円 / 月";
         }
 
         window.onload = fetchExchangeRate;
